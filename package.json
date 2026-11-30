@@ -1,8 +1,8 @@
 {
-    "name": "k-ko\/evcc-google-calendar",
+    "name": "k-ko/evcc-google-calendar",
     "description": "Manages evcc charging planning via a Google Calendar",
-    "version": "0.4.0",
-    "repository": "https:\/\/github.com\/K-Ko\/evcc-google-calendar",
-    "bugs": "https:\/\/github.com\/K-Ko\/evcc-google-calendar\/issues",
+    "version": "0.4.1",
+    "repository": "https://github.com/K-Ko/evcc-google-calendar",
+    "bugs": "https://github.com/K-Ko/evcc-google-calendar/issues",
     "license": "MIT"
 }
