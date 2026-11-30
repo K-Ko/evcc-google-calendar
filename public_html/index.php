@@ -182,7 +182,32 @@ unset($_SESSION['messages']);
             </tbody>
         </table>
 
-        <div class="small text-center"><?= file_get_contents(__DIR__ . '/../.version') ?></div>
+        <?php
+        // Read local version
+        $packageJson = __DIR__ . '/../package.json';
+        $package = json_decode(file_get_contents($packageJson), true);
+        $footer = 'v' . $package['version'] . ' (' . date('Y-m-d H:i', filemtime($packageJson)) . ')';
+
+        // Read latest remote version from GitHub
+        $ch = curl_init('https://api.github.com/repos/K-Ko/evcc-google-calendar/tags');
+
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_USERAGENT, 'curl');
+
+        $response = (array) json_decode(curl_exec($ch), true);
+        $next = array_shift($response);
+        $next = $next['name'] ?? '';
+
+        // Add a link to GitHub if there is a newer version
+        if ($next != '' && strpos($footer, $next) === false) {
+            $footer .=
+                ' <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">' . $next . '</a>*';
+        }
+        ?>
+
+        <div class="small text-center">
+            <code><?= $footer ?></code>
+        </div>
 
     </div>
 
