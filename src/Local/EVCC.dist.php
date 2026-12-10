@@ -9,6 +9,40 @@ namespace Local;
  */
 class EVCC extends \Core\EVCC
 {
+    /*
+        $event = [
+            'timestamp' => 1798650900,
+            'start'     => 'Wed, 30 Dec 2026 18:15:00 +0100',
+            'target'    => 100,
+            'strategy'  => [
+                "late"         => true,            // Flag if strategy is "late all"
+                'continuous'   => false,
+                'precondition' => 604800,
+            ],
+            'summary'     => 'Event summary ...',  // WITHOUT leading token
+            'description' => '',
+            'comment'     => [],                   // For your use, shown in frontend
+        ]
+    */
+
+    /**
+     * Build event data from calendar entry with your custom logic.
+     *
+     * Implement ONLY if needed, it REPLACES the default calendar entry handling.
+     *
+     * Modify the blueprinted $event as you need but NOT delete any key.
+     *
+     * @param  array $event Event, work with $event['summary'] and $event['description']
+     * @return array|null   Return modified $event if the calenar entry is relevant for evcc planning
+     */
+    // protected function analyseCustom(array $event)
+    // {
+    //     if ('event matches criteria') {
+    //         // Modify $event ...
+    //
+    //         return $event;
+    //     }
+    // }
     /**
      * Only called if the summary matches the defined prefix
      *
@@ -16,27 +50,8 @@ class EVCC extends \Core\EVCC
      * @param string $summary     Stripped by configured prefix
      * @param string $description Full event body
      */
-    protected function checkEvent(array &$event, string $summary, ?string $description): void
+    protected function checkEvent(array &$event, string $summary, string $description): void
     {
-        /*
-            Manipulate direct the $event as you like, BUT DO NOT REMOVE keys, only change values!
-
-            $event = [
-                'timestamp' => 1798650900,
-                'start'     => 'Wed, 30 Dec 2026 18:15:00 +0100',
-                'target'    => 100,
-                'strategy'  => [
-                    "late"         => true,            // Flag if strategy is "late all"
-                    'continuous'   => false,
-                    'precondition' => 604800,
-                ],
-                'summary'     => 'Event summary ...',  // WITHOUT leading token
-                'description' => '',
-                'comment'     => [],                   // For your use, shown in frontend
-            ]
-
-        */
-
         // ------------------------------------------------------------------
 
         /**

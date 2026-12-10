@@ -1,22 +1,17 @@
 #!/usr/bin/env php
 <?php
 
-define('ROOT', dirname(__DIR__));
+/** @var string $versionLocal */
+/** @var string $versionGithub */
+/** @var \Core\EVCC $evcc */
 
-$config = require ROOT . '/config/config.php';
+require_once dirname(__DIR__) . '/bootstrap.php';
 
-if ($config['debug'] ?? false) {
-    error_reporting(-1);
-    ini_set('display_errors', 1);
-}
+echo date('::: r'), "\n";
 
-// --------------------------------------------------------------------------
+printf("::: Version: %s\n", $versionLocal);
 
-include_once ROOT . '/vendor/autoload.php';
-
-$evcc = \Core\EVCC::factory($config);
-
-echo date('- d.m.Y H:i'), "\n";
+$versionGithub != $versionLocal && printf("::: Github : %s\n", $versionGithub);
 
 if ($evcc->fetch()) {
     echo implode("\n", $evcc->plan()), "\n";

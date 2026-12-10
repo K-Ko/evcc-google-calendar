@@ -17,6 +17,7 @@ return [
 
     'PlansRefreshed' => 'Dates have been updated.',
     'EmptyResponse'  => 'Empty response from Google.',
+    'NoPlansFound'   => 'No charging plans found',
 
     'yes' => 'yes',
     'no'  => 'no',

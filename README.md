@@ -68,7 +68,12 @@ cp src/Local/EVCC.dist.php src/Local/EVCC.php
 nano src/Local/EVCC.php
 ```
 
-Edit the method `checkEvent()` and adjust the `$event` array as needed.
+Edit the method `checkEvent()` and adjust the found `$event` array as needed.
+
+Implement `analyseCustom()` for your custom event handling beyond standard logic.
+
+(Please note that this replaces all standard logic; you will receive all events from the calendar and
+must decide whether an event is relevant, and then fill the required parameters.)
 
 ## Frontend
 
@@ -76,4 +81,6 @@ Located in `public_html/`
 
 ## Cron job
 
-`1 * * * * php /path/to/evcc-cal/bin/cron.php >> /path/to/evcc-cal/logs/cron.log`
+Example, each 15 min.
+
+`*/15 * * * * php /path/to/evcc-cal/bin/cron.php >> /path/to/evcc-cal/logs/cron.log`

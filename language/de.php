@@ -17,6 +17,7 @@ return [
 
     'PlansRefreshed' => 'Termine wurden aktualisiert.',
     'EmptyResponse'  => 'Leere Antwort von Google.',
+    'NoPlansFound'   => 'Keine Lade-Termine gefunden',
 
     'yes' => 'ja',
     'no'  => 'nein',

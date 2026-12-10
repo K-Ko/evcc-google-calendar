@@ -4,6 +4,17 @@ namespace Core;
 
 class EVCC
 {
+    /**
+     * Custom method name for analysing calendar entry
+     * @var string
+     */
+    public const CUSTOM_ANALYSE = 'analyseCustom';
+
+    /**
+     * Build instance, Local\EVCC if exists, otherwise Core\EVCC
+     *
+     * @param array $options Configuration
+     */
     public static function factory(array $options): self
     {
         $ref = new \ReflectionClass(
@@ -22,10 +33,8 @@ class EVCC
     {
         $this->options = $options;
 
-        $cacheDir = $options['cache-dir'] ?? '/tmp';
-
-        $this->icsFile    = $cacheDir . '/evcc.ics';
-        $this->eventsFile = $cacheDir . '/events.json';
+        $this->icsFile    = $options['cache-dir'] . '/evcc.ics';
+        $this->eventsFile = $options['cache-dir'] . '/events.json';
     }
 
     /**
@@ -59,62 +68,84 @@ class EVCC
             $this->fetch();
         }
 
-        $ical = new \ICal\ICal();
+        $ICal = new \ICal\ICal();
 
-        $ical->initFile($this->icsFile);
+        $ICal->initFile($this->icsFile);
 
         $now    = time();
-        $events = [];
+        $plans = [];
+
+        // Custom analyser defined?
+        $custom = method_exists($this, self::CUSTOM_ANALYSE);
 
         /** @var \ICal\Event */
-        foreach ($ical->events() as $ICalEvent) {
-            if (
-                // phpcs:ignore PSR2.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace
-                !preg_match(
-                    '~^' . $this->options['calendar']['summary-start'] . '(.*)~',
-                    $ICalEvent->summary,
-                    $matches
-                )
-            ) {
-                // Event summary starts not with required token
+        foreach ($ICal->events() as $ICalEvent) {
+            $ts = strtotime($ICalEvent->dtstart);
+
+            // Skip outdated calendar entries
+            if ($ts < $now) {
                 continue;
             }
 
-            $ts = strtotime($ICalEvent->dtstart);
+            // Init
+            $plan = [
+                'timestamp'   => $ts,
+                'start'       => date('r', $ts),
+                'target'      => 0,
+                'strategy'    => [
+                    // Defaults to late all
+                    'late'         => true,
+                    'continuous'   => false,
+                    'precondition' => 604800
+                ],
+                'summary'     => $ICalEvent->summary,
+                'description' => $ICalEvent->description ?: '',
+                'comment'     => []
+            ];
 
-            if ($ts > $now) {
+            if ($custom) {
+                // Returns array or NULL
+                $plan = call_user_func([$this, self::CUSTOM_ANALYSE], $plan);
+
+                if (!$plan) {
+                    continue;
+                }
+            } else {
+                // Default calendar entry analysing based on defined prefix
+
+                if (
+                    // phpcs:ignore PSR2.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace
+                    !preg_match(
+                        '~^' . $this->options['calendar']['summary-start'] . '(.*)~',
+                        $ICalEvent->summary,
+                        $matches
+                    )
+                ) {
+                    // Event summary starts not with defined token
+                    continue;
+                }
+
                 // Text after the starting token
                 $summary = trim($matches[1]);
 
-                // Init
-                $event = [
-                    'timestamp'   => $ts,
-                    'start'       => date('r', $ts),
-                    'target'      => 0,
-                    'strategy'    => '',
-                    'summary'     => '',
-                    'description' => '',
-                    'comment'     => []
-                ];
-
                 if (preg_match('~^(\d+) *% (.*)$~', $summary, $matches)) {
-                    $event['target']  = +$matches[1];
-                    $event['summary'] = trim($matches[2]);
+                    $plan['target']  = +$matches[1];
+                    $plan['summary'] = trim($matches[2]);
                 } elseif (preg_match('~^(\d+) +km (.*)$~', $summary, $matches)) {
-                    $event['target'] = round(
+                    $plan['target'] = round(
                         $this->options['vehicle']['min-soc'] +
                             $this->options['vehicle']['consumption'] * $matches[1] /
                             $this->options['vehicle']['capacity']
                     );
-                    $event['summary'] = $matches[1] . ' km ' . trim($matches[2]);
+                    $plan['summary'] = $matches[1] . ' km ' . trim($matches[2]);
                 } else {
                     // Just "<summary-start> text ..." > 100 %
-                    $event['target']  = 100;
-                    $event['summary'] = $summary;
+                    $plan['target']  = 100;
+                    $plan['summary'] = $summary;
                 }
 
                 // Max. 100 %
-                $event['target'] = min($event['target'], 100);
+                $plan['target'] = min($plan['target'], 100);
 
                 if (preg_match(
                     '~^' . $this->options['calendar']['summary-start'] . '(.*)$~m',
@@ -126,7 +157,7 @@ class EVCC
 
                     $precondition = floatval($description[1]) * 3600;
 
-                    $event['strategy'] = [
+                    $plan['strategy'] = [
                         'late'         => $precondition == 604800,
                         'continuous'   => strtolower($description[0]) == 'true',
                         'precondition' => $precondition
@@ -139,37 +170,35 @@ class EVCC
 
                     // Late all = 7 days
                     $precondition =
-                        $event['timestamp'] - time() > $switch ? 604800 : $this->options['precondition']['late'] * 3600;
+                        $plan['timestamp'] - time() > $switch ? 604800 : $this->options['precondition']['late'] * 3600;
 
                     // Mit möglichen Unterbrechungen bei dynamischem Tarif
-                    $event['strategy'] = [
+                    $plan['strategy'] = [
                         'late'         => $precondition == 604800,
                         'continuous'   => $this->options['precondition']['continuous'],
                         'precondition' => $precondition
                     ];
                 }
-
-                $event['description'] = $ICalEvent->description;
-
-                $this->checkEvent($event, $summary, $ICalEvent->description);
-
-                // Recalc
-                $event['start'] = date('r', $event['timestamp']);
-
-                $events[] = $event;
             }
+
+            $this->checkEvent($plan, $plan['summary'], $ICalEvent->description ?: '');
+
+            // Recalc
+            $plan['start'] = date('r', $plan['timestamp']);
+
+            $plans[] = $plan;
         }
 
         uasort(
-            $events,
+            $plans,
             static function (array $a, array $b) {
                 return $a['timestamp'] <=> $b['timestamp'];
             }
         );
 
-        file_put_contents($this->eventsFile, json_encode($events, JSON_PRETTY_PRINT));
+        file_put_contents($this->eventsFile, json_encode($plans, JSON_PRETTY_PRINT));
 
-        return $events;
+        return $plans;
     }
 
     /**
@@ -180,19 +209,24 @@ class EVCC
     final public function plan(): array
     {
         if (!is_file($this->eventsFile) || !filesize($this->eventsFile)) {
-            $events = $this->analyse();
+            $plans = $this->analyse();
         } else {
-            $events = json_decode(file_get_contents($this->eventsFile), true);
+            $plans = json_decode(file_get_contents($this->eventsFile), true);
         }
 
-        $event = array_shift($events);
+        $plan = array_shift($plans);
+
+        if (!$plan) {
+            // No next plan found
+            return [];
+        }
 
         $vehicle = $this->options['vehicle']['db'];
 
         $strategy = sprintf(
             '{"continuous":%s,"precondition":%d}',
-            ['false', 'true'][$event['strategy']['continuous']],
-            $event['strategy']['precondition']
+            ['false', 'true'][$plan['strategy']['continuous']],
+            $plan['strategy']['precondition']
         );
 
         $result = array_merge(
@@ -200,20 +234,20 @@ class EVCC
                 sprintf(
                     'vehicles/%s/plan/soc/%d/%s',
                     $vehicle,
-                    $event['target'],
-                    date('c', $event['timestamp'])
+                    $plan['target'],
+                    date('c', $plan['timestamp'])
                 )
             ),
             $this->curlPOST(sprintf('vehicles/%s/plan/strategy', $vehicle), $strategy)
         );
 
-        // Send phases only if not FALSE
-        if ($this->options['loadpoint']['phases'] !== false) {
-            $loadpoint = $this->options['loadpoint'];
+        // Send phases only if loadpoint is defined
+        $loadpoint = $this->options['loadpoint'] ?? null;
 
+        if ($loadpoint && isset($loadpoint['number'])) {
             $result = array_merge(
                 $result,
-                $this->curlPOST(sprintf('/loadpoints/%d/phases/%d', $loadpoint['number'], $loadpoint['phases']))
+                $this->curlPOST(sprintf('/loadpoints/%d/phases/%d', $loadpoint['number'], $loadpoint['phases'] ?? 0))
             );
         }
 
@@ -227,13 +261,13 @@ class EVCC
     /**
      * Only called if the summary matches the defined prefix
      *
-     * Do nothing here, overwrite in \Local\EVCC.php
+     * Does nothing here, overwrite it in \Local\EVCC.php
      *
-     * @param array  &$event      Event
+     * @param array  &$plan      Event
      * @param string $summary     Stripped by configured prefix
      * @param string $description Full event body
      */
-    protected function checkEvent(array &$event, string $summary, ?string $description): void {}
+    protected function checkEvent(array &$plan, string $summary, string $description): void {}
 
     // ----------------------------------------------------------------------
     // PRIVATE
@@ -270,7 +304,7 @@ class EVCC
             $path
         );
 
-        $result = ["> POST $url"];
+        $result = ["POST     : $url"];
 
         $ch = curl_init($url);
 
@@ -278,14 +312,14 @@ class EVCC
         curl_setopt($ch, CURLOPT_POST, true);
 
         if ($data != '') {
-            $result[] = "> $data";
+            $result[] = "POST     : $data";
             curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
             curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
         }
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 
-        $result[] = '< ' . trim(curl_exec($ch));
+        $result[] = 'Response : ' . trim(curl_exec($ch));
 
         return $result;
     }

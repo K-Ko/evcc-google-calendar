@@ -1,15 +1,11 @@
 <?php
 
-define('ROOT', dirname(__DIR__));
+/** @var array $config */
+/** @var string $versionLocal */
+/** @var string $versionGithub */
+/** @var \Core\EVCC $evcc */
 
-$config = require ROOT . '/config/config.php';
-
-if ($config['debug'] ?? false) {
-    error_reporting(-1);
-    ini_set('display_errors', 1);
-}
-
-include_once ROOT . '/vendor/autoload.php';
+require_once dirname(__DIR__) . '/bootstrap.php';
 
 // --------------------------------------------------------------------------
 
@@ -29,23 +25,47 @@ if (!empty($config['frontend']['user']) && !empty($config['frontend']['hash'])) 
 
 session_start();
 
-$lang = ROOT . '/language/' . ($config['language'] ?? 'en') . '.php';
+if (isset($_GET['language'])) {
+    $_SESSION['language'] = $_GET['language'];
 
-if (!is_file($lang)) {
-    // Fallback
-    $lang = ROOT . '/language/en.php';
+    // Reload page to remove language parameter
+    die(header('Location: /'));
 }
 
-$i18n = new \Core\I18N(require $lang);
+if (empty($_SESSION['language']) && isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
+    foreach (explode(',', $_SERVER['HTTP_ACCEPT_LANGUAGE']) as $lang) {
+        $lang = substr($lang, 0, 2);
 
-$evcc = \Core\EVCC::factory($config);
+        if (in_array($lang, ['en', 'de'])) {
+            $_SESSION['language'] = $lang;
+            break;
+        }
+    }
+}
+
+if (!is_file(ROOT . '/language/' . $_SESSION['language'] . '.php')) {
+    // Fallback
+    $_SESSION['language'] = 'en';
+}
+
+$i18n = new \Core\I18N(require ROOT . '/language/' . $_SESSION['language'] . '.php');
+
+// --------------------------------------------------------------------------
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $_SESSION['messages'][] = $evcc->fetch() ? $i18n->PlansRefreshed : $i18n->EmptyResponse;
+    if ($evcc->fetch()) {
+        // Update next plan on evcc
+        $evcc->plan();
+
+        $_SESSION['messages'][] = $i18n->PlansRefreshed;
+    } else {
+        $_SESSION['messages'][] = $i18n->EmptyResponse;
+    }
 
     // Reload page to break POST
     die(header('Location: /'));
 }
+
 // --------------------------------------------------------------------------
 
 $now = time();
@@ -69,6 +89,7 @@ unset($_SESSION['messages']);
     <meta name="apple-mobile-web-app-title" content="evcc" />
     <meta name="application-name" content="evcc" />
     <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="Refresh" content="300" />
 
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -103,12 +124,19 @@ unset($_SESSION['messages']);
         }
         ?>
 
-        <h3 class="form-group">
-            <?= $i18n->Plans ?>
-            <form method="post" class="float-right">
-                <button type"submit" class="btn btn-sm btn-primary"><?= $i18n->Refresh ?></button>
-            </form>
-        </h3>
+        <div class="row">
+            <div class="col h3"><?= $i18n->Plans ?></div>
+            <div class="col small text-center pt-2">
+                <a href="?language=en">EN</a>
+                |
+                <a href="?language=de">DE</a>
+            </div>
+            <div class="col">
+                <form method="post" class="float-right">
+                    <button type"submit" class="btn btn-sm btn-primary"><?= $i18n->Refresh ?></button>
+                </form>
+            </div>
+        </div>
 
         <table class="table border-bottom">
             <thead class="thead-light">
@@ -178,30 +206,32 @@ unset($_SESSION['messages']);
                     echo '</tr>';
                 }
 
+                if (count($events) === 0) {
+                    printf(
+                        '<tr><td colspan="3" class="text-center d-sm-none">%s</td></tr>',
+                        $i18n->NoPlansFound
+                    );
+                    printf(
+                        '<tr><td colspan="4" class="text-center d-none d-sm-table-cell d-md-none">%s</td></tr>',
+                        $i18n->NoPlansFound
+                    );
+                    printf(
+                        '<tr><td colspan="6" class="text-center d-none d-md-table-cell">%s</td></tr>',
+                        $i18n->NoPlansFound
+                    );
+                }
+
                 ?>
             </tbody>
         </table>
 
         <?php
-        // Read local version
-        $packageJson = __DIR__ . '/../package.json';
-        $package = json_decode(file_get_contents($packageJson), true);
-        $footer = 'v' . $package['version'] . ' (' . date('Y-m-d H:i', filemtime($packageJson)) . ')';
-
-        // Read latest remote version from GitHub
-        $ch = curl_init('https://api.github.com/repos/K-Ko/evcc-google-calendar/tags');
-
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_USERAGENT, 'curl');
-
-        $response = (array) json_decode(curl_exec($ch), true);
-        $next = array_shift($response);
-        $next = $next['name'] ?? '';
+        $footer = $versionLocal;
 
         // Add a link to GitHub if there is a newer version
-        if ($next != '' && strpos($footer, $next) === false) {
+        if ($versionGithub != $versionLocal) {
             $footer .=
-                ' <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">' . $next . '</a>*';
+                ' | <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">' . $versionGithub . '</a>*';
         }
         ?>
 

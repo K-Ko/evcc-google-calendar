@@ -3,11 +3,13 @@
 return  [
     'debug' => true,
 
-    // Frontend language (en|de); default "en"
-    // 'language' => 'de',
-
-
-    'cache-dir' => realpath(__DIR__ . '/../cache'),  // string, fallback is /tmp
+    'calendar' => [
+        'url' => '...',  // REQUIRED, string
+        // An event relevant for evcc MUST start its summary whith this
+        // Add. settings in event description must also start with this, see README.md
+        'summary-start' => '::'        // string
+        // 'summary-start' => 'Auto:'  // string
+    ],
 
     // Uncomment and maintain for frontend basic auth
     // 'frontend' => [
@@ -16,25 +18,19 @@ return  [
     //     'hash' => '...'   // string
     // ],
 
-    'calendar' => [
-        'url' => '...',  // REQUIRED, string
-        // An event relevant for evcc MUST start its summary whith this
-        'summary-start' => '::'        // string
-        // 'summary-start' => 'Auto:'  // string
-    ],
-
     // Default
-    'evcc' => [
-        'host' => 'localhost',  // string
-        'port' => 7070,         // int
-    ],
+    // 'evcc' => [
+    //     'host' => 'localhost',  // string
+    //     'port' => 7070,         // int
+    // ],
 
-    'loadpoint' => [
-        // Which charging point should be controlled
-        'number' => '...',  // REQUIRED, int
-        // Max. phases, automatic switching: 0, set to FALSE to disable controlling
-        'phases' => 0  // FALSE|int
-    ],
+    // Only needed if you want to make sure the phases will be set automatic
+    // 'loadpoint' => [
+    //     // Which charging point should be controlled
+    //     'number' => '...',  // REQUIRED, int
+    //     // Max. phases, 0 - automatic switching
+    //     'phases' => 0  // int, default 0
+    // ],
 
     'vehicle' => [
         // Somethig like "db:2", find it in your evcc UI: Configuration > Vehicles > Edit > (?)
@@ -46,12 +42,12 @@ return  [
     ],
 
     'precondition' => [
-        // FALSE is relevant for dynamic traiffs
+        // FALSE is recommended for dynamic traiffs, but it doesn’t matter with fixed-price tariffs either
         'continuous' => false,  // bool
 
-        // Switch from late charging "all" to charging "late" if next plan is less "switch" hours from now
+        // Switch from charging "late all" to charging "late" if next plan is less "switch" hours from now
         // (run all day with "late all" e.g. for PV charging and switch below 12 h to "late 15 min.")
-        // Charge late all > 24 h for max. PV usage
+        // Charge late all > 12 h for max. PV usage
         'switch' => 12,  // Hours, float
 
         // Late charging: 15 mins
