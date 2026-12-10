@@ -229,7 +229,7 @@ unset($_SESSION['messages']);
         $footer = $versionLocal;
 
         // Add a link to GitHub if there is a newer version
-        if ($versionGithub != $versionLocal) {
+        if ($versionGithub > $versionLocal) {
             $footer .=
                 ' | <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">' . $versionGithub . '</a>*';
         }
