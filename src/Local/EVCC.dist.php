@@ -61,11 +61,16 @@ class EVCC extends \Core\EVCC
         // $m = +date('m');
         //
         // if ($m >= 11 || $m <= 2) {
-        //     // Raise by 5 % ...
+        //     // Raise by 5 %
         //     $event['target'] += 5;
-        //     // ... but max. up to 100 % :-)
-        //     $event['target'] = min($event['target'], 100);
+        //     $event['comment'][] = 'Raised 5 %';
         // }
+
+        /**
+         *  Round charging target up to the next 5 %
+         */
+
+        // $event['target'] = ceil($event['target'] / 5) * 5;
 
         /**
          * Extend precondition time during winter by 15 min.

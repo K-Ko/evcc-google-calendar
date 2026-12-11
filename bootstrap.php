@@ -37,5 +37,6 @@ if (file_exists($cacheFile) && filemtime($cacheFile) + 3600 > time()) {
 }
 
 include_once ROOT . '/vendor/autoload.php';
+include_once ROOT . '/app/functions.php';
 
 $evcc = \Core\EVCC::factory($config);

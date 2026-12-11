@@ -48,9 +48,11 @@ You can override the strategy as follows, regardless of the global configuration
 
 Enter this somewhere in the **event body** in a single line (not case-sensitive):
 
-`:: (true|false) <hours>`
+`:: <boolean> <hours>`
 
-_Please note that **hours** expected here with a **dot** as decimal separator_
+Any of `(true|on|yes|y|1)` will be interpreted as boolean true.
+
+_Please note that **hours** expected here with a **dot** as decimal separator._
 
 Let’s say you want to charge continuously for an event but use at least the last 30 minutes for pre-heating:
 

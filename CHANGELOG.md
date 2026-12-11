@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.6.0
+
+### New
+
+- Add link to Github to frontend
+- Add location as tooltip to event
+- Add data as at
+
+### Fixed
+
+- Make sure target percentage is max. 100 %
+
 ## v0.5.0
 
 ### New

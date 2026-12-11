@@ -2,6 +2,7 @@
 
 return [
     'DateTimeFormat' => 'Y-m-d h:i A',
+    'Units'          => ['ms', 'sec.', 'min.', 'h'],  // for time2str()
 
     'Refresh'        => 'Refresh',
 
@@ -12,12 +13,13 @@ return [
     'Strategy'       => 'Strategy',
     'continuously'   => 'continuously',
     'late'           => 'late',
-    'event'          => 'Event',
+    'Event'          => 'Event',
     'Comment'        => 'Comment',
 
     'PlansRefreshed' => 'Dates have been updated.',
     'EmptyResponse'  => 'Empty response from Google.',
     'NoPlansFound'   => 'No charging plans found',
+    'DataAsAt'       => 'Data as at',
 
     'yes' => 'yes',
     'no'  => 'no',

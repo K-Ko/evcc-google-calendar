@@ -52,7 +52,8 @@ $i18n = new \Core\I18N(require ROOT . '/language/' . $_SESSION['language'] . '.p
 
 // --------------------------------------------------------------------------
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+// Make sure data exists
+if (!is_file($evcc->getIcsFile()) || $_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($evcc->fetch()) {
         // Update next plan on evcc
         $evcc->plan();
@@ -183,8 +184,8 @@ unset($_SESSION['messages']);
                     );
 
                     printf(
-                        '<td><span data-toggle="tooltip" title="%s">%s</span></td>',
-                        $event['description'],
+                        '<td><span data-toggle="tooltip" data-html="true" title="%s">%s</span></td>',
+                        implode('<br>', array_filter([$event['description'], $event['location']])),
                         $event['summary']
                     );
 
@@ -197,7 +198,7 @@ unset($_SESSION['messages']);
                             $i18n->late,
                             $event['strategy']['late']
                                 ? $i18n->all
-                                : sprintf('%d Min.', $event['strategy']['precondition'] / 60)
+                                : time2str($event['strategy']['precondition'], $i18n->Units)
                         )
                     );
 
@@ -235,8 +236,15 @@ unset($_SESSION['messages']);
         }
         ?>
 
-        <div class="small text-center">
-            <code><?= $footer ?></code>
+        <div class="row small">
+            <div class="col-auto"><code><?= $footer ?></code></div>
+            <div class="col text-center">
+                <?= $i18n->DataAsAt ?>
+                <?= date($i18n->DateTimeFormat, filemtime($evcc->getIcsFile())) ?>
+            </div>
+            <div class="col-auto">
+                <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">Github &nearr;</a>
+            </div>
         </div>
 
     </div>

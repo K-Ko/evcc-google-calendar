@@ -2,6 +2,7 @@
 
 return [
     'DateTimeFormat' => 'd.m.Y H:i',
+    'Units'          => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
 
     'Refresh'        => 'Aktualisieren',
 
@@ -12,12 +13,13 @@ return [
     'Strategy'       => 'Strategie',
     'continuously'   => 'kontinuierlich',
     'late'           => 'spät',
-    'event'          => 'Termin',
+    'Event'          => 'Termin',
     'Comment'        => 'Kommentar',
 
     'PlansRefreshed' => 'Termine wurden aktualisiert.',
     'EmptyResponse'  => 'Leere Antwort von Google.',
     'NoPlansFound'   => 'Keine Lade-Termine gefunden',
+    'DataAsAt'       => 'Datenstand',
 
     'yes' => 'ja',
     'no'  => 'nein',

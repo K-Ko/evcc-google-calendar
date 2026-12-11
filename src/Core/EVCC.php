@@ -87,6 +87,10 @@ class EVCC
                 continue;
             }
 
+            // Make string
+            $ICalEvent->description = $ICalEvent->description ?: '';
+            $ICalEvent->location    = $ICalEvent->location ?: '';
+
             // Init
             $plan = [
                 'timestamp'   => $ts,
@@ -99,8 +103,9 @@ class EVCC
                     'precondition' => 604800
                 ],
                 'summary'     => $ICalEvent->summary,
-                'description' => $ICalEvent->description ?: '',
-                'comment'     => []
+                'description' => $ICalEvent->description,
+                'location'    => $ICalEvent->location,
+                'comment'     => [],
             ];
 
             if ($custom) {
@@ -149,7 +154,7 @@ class EVCC
 
                 if (preg_match(
                     '~^' . $this->options['calendar']['summary-start'] . '(.*)$~m',
-                    $ICalEvent->description ?: '',
+                    $plan['description'],
                     $matches
                 )) {
                     $description = trim(preg_replace('~[^a-z0-9. ]+~i', '', $matches[1]));
@@ -159,11 +164,11 @@ class EVCC
 
                     $plan['strategy'] = [
                         'late'         => $precondition == 604800,
-                        'continuous'   => strtolower($description[0]) == 'true',
+                        'continuous'   => str2bool($description[0]),
                         'precondition' => $precondition
                     ];
 
-                    $ICalEvent->description = trim(str_replace($matches[0], '', $ICalEvent->description));
+                    $plan['description'] = trim(str_replace($matches[0], '', $plan['description']));
                 } else {
                     // hours > sec.
                     $switch = $this->options['precondition']['switch'] * 3600;
@@ -181,10 +186,13 @@ class EVCC
                 }
             }
 
-            $this->checkEvent($plan, $plan['summary'], $ICalEvent->description ?: '');
+            $this->checkEvent($plan, $plan['summary'], $ICalEvent->description);
 
             // Recalc
             $plan['start'] = date('r', $plan['timestamp']);
+
+            // Target max. 100 %
+            $plan['target'] = min($plan['target'], 100);
 
             $plans[] = $plan;
         }
@@ -252,6 +260,11 @@ class EVCC
         }
 
         return $result;
+    }
+
+    public function getIcsFile(): string
+    {
+        return $this->icsFile;
     }
 
     // ----------------------------------------------------------------------
