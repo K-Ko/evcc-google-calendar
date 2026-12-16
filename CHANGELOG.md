@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.0
+
+### New
+
+- Delay for loading plan transmission, only if the next one is within the configured hours
+
 ## v0.6.0
 
 ### New

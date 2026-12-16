@@ -35,6 +35,9 @@ class EVCC
 
         $this->icsFile    = $options['cache-dir'] . '/evcc.ics';
         $this->eventsFile = $options['cache-dir'] . '/events.json';
+
+        $this->ch = curl_init();
+        curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 1);
     }
 
     /**
@@ -231,6 +234,18 @@ class EVCC
 
         $vehicle = $this->options['vehicle']['db'];
 
+        if ($plan['timestamp'] > time() + ($this->options['planning-start'] ?? 0) * 3600) {
+            // Next plan found but more than allowed in the future
+            return array_merge(
+                [sprintf(
+                    'Disable planning for now, next plan at %s (%s)',
+                    date('c', $plan['timestamp']),
+                    time2str($plan['timestamp'] - time())
+                )],
+                $this->curlDELETE(sprintf('vehicles/%s/plan/soc', $vehicle))
+            );
+        }
+
         $strategy = sprintf(
             '{"continuous":%s,"precondition":%d}',
             ['false', 'true'][$plan['strategy']['continuous']],
@@ -302,6 +317,12 @@ class EVCC
     private $eventsFile;
 
     /**
+     * Curl handler
+     * @var \CurlHandle
+     */
+    private $ch;
+
+    /**
      * curl POST wrapper
      *
      * @param  string $path
@@ -310,6 +331,31 @@ class EVCC
      */
     private function curlPOST(string $path, string $data = ''): array
     {
+        return $this->curl('POST', $path, $data);
+    }
+
+    /**
+     * curl DELETE wrapper
+     *
+     * @param  string $path
+     * @param  string $data
+     * @return array  Messages
+     */
+    private function curlDELETE(string $path, string $data = ''): array
+    {
+        return $this->curl('DELETE', $path, $data);
+    }
+
+    /**
+     * Generic curl wrapper
+     *
+     * @param  string $request POST, DELETE ...
+     * @param  string $path
+     * @param  string $data
+     * @return array  Messages
+     */
+    private function curl(string $request, string $path, string $data = ''): array
+    {
         $url = sprintf(
             'http://%s:%s/api/%s',
             $this->options['evcc']['host'] ?? 'localhost',
@@ -317,22 +363,21 @@ class EVCC
             $path
         );
 
-        $result = ["POST     : $url"];
+        $result = [sprintf('%-15s: %s', $request, $url)];
 
-        $ch = curl_init($url);
-
-        // Force POST
-        curl_setopt($ch, CURLOPT_POST, true);
+        // Set POST|DELETE via custom request
+        curl_setopt($this->ch, CURLOPT_CUSTOMREQUEST, $request);
+        curl_setopt($this->ch, CURLOPT_URL, $url);
 
         if ($data != '') {
-            $result[] = "POST     : $data";
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
+            $result[] = sprintf('%-15s: %s', $request, $data);
+            curl_setopt($this->ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($this->ch, CURLOPT_POSTFIELDS, $data);
         }
 
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $response = trim(curl_exec($this->ch));
 
-        $result[] = 'Response : ' . trim(curl_exec($ch));
+        $result[] = 'Response [' . curl_getinfo($this->ch, CURLINFO_HTTP_CODE) . '] ' . $response;
 
         return $result;
     }
