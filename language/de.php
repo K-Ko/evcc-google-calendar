@@ -1,25 +1,26 @@
 <?php
 
 return [
-    'DateTimeFormat' => 'd.m.Y H:i',
-    'Units'          => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
+    'DateTimeFormat'  => 'd.m.Y H:i',
+    'Units'           => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
 
-    'Refresh'        => 'Aktualisieren',
+    'Refresh'         => 'Aktualisieren',
 
-    'Plans'          => 'Termine',
-    'DateTime'       => 'Zeitpunkt',
-    'Remaining'      => 'Restzeit',
-    'ChargeLevel'    => 'Ladestand',
-    'Strategy'       => 'Strategie',
-    'continuously'   => 'kontinuierlich',
-    'late'           => 'spät',
-    'Event'          => 'Termin',
-    'Comment'        => 'Kommentar',
+    'Plans'           => 'Termine',
+    'DateTime'        => 'Zeitpunkt',
+    'Remaining'       => 'Restzeit',
+    'ChargeLevel'     => 'Ladestand',
+    'Strategy'        => 'Strategie',
+    'continuously'    => 'kontinuierlich',
+    'late'            => 'spät',
+    'Event'           => 'Termin',
+    'Comment'         => 'Kommentar',
 
-    'PlansRefreshed' => 'Termine wurden aktualisiert.',
-    'EmptyResponse'  => 'Leere Antwort von Google.',
-    'NoPlansFound'   => 'Keine Lade-Termine gefunden',
-    'DataAsAt'       => 'Datenstand',
+    'PlansRefreshed'  => 'Termine wurden aktualisiert.',
+    'EmptyResponse'   => 'Leere Antwort von Google.',
+    'NoPlansFound'    => 'Keine Lade-Termine gefunden',
+    'DataAsAt'        => 'Datenstand',
+    'IgnoreNextPlan'  => 'Der nächste Plan wird vorerst ignoriert',
 
     'yes' => 'ja',
     'no'  => 'nein',

@@ -13,8 +13,7 @@ return  [
 
     // Start planning evcc charging only if the next event is less than 'planning' hours in the future.
     // evcc holds "late charge" since v0.321.0 regardless of whether there is enough PV available.
-    // This example setting of 2 days means, if the next event is more than 2 days in the future,
-    // disable evcc planning at all
+    // This example setting of 2 days means, if the next event is more than 2 days in the future, don't send it to evcc
     'planning-start' => 2 * 24,  // hours; default 0 means the next plan is send always
 
     // Uncomment and maintain for frontend basic auth

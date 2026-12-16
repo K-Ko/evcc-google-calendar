@@ -50,6 +50,8 @@ if (!is_file(ROOT . '/language/' . $_SESSION['language'] . '.php')) {
 
 $i18n = new \Core\I18N(require ROOT . '/language/' . $_SESSION['language'] . '.php');
 
+$evcc->setI18N($i18n);
+
 // --------------------------------------------------------------------------
 
 // Make sure data exists
@@ -138,6 +140,14 @@ unset($_SESSION['messages']);
                 </form>
             </div>
         </div>
+
+        <?php
+
+        if ($events[0]['timestamp'] > time() + ($config['planning-start'] ?? 0) * 3600) {
+            echo '<div class="alert alert-info">' . $i18n->IgnoreNextPlan . '</div>';
+        }
+
+        ?>
 
         <table class="table border-bottom">
             <thead class="thead-light">

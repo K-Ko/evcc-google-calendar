@@ -40,6 +40,16 @@ class EVCC
         curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 1);
     }
 
+    final public function __destruct()
+    {
+        $this->ch && curl_close($this->ch);
+    }
+
+    final public function setI18N(I18N $i18n)
+    {
+        $this->i18n = $i18n;
+    }
+
     /**
      * Fetch Google calendar data
      *
@@ -236,14 +246,7 @@ class EVCC
 
         if ($plan['timestamp'] > time() + ($this->options['planning-start'] ?? 0) * 3600) {
             // Next plan found but more than allowed in the future
-            return array_merge(
-                [sprintf(
-                    'Disable planning for now, next plan at %s (%s)',
-                    date('c', $plan['timestamp']),
-                    time2str($plan['timestamp'] - time())
-                )],
-                $this->curlDELETE(sprintf('vehicles/%s/plan/soc', $vehicle))
-            );
+            return [$this->i18n->IgnoreNextPlan];
         }
 
         $strategy = sprintf(
@@ -321,6 +324,11 @@ class EVCC
      * @var \CurlHandle
      */
     private $ch;
+
+    /**
+     * @var \Core\I18n
+     */
+    private $i18n;
 
     /**
      * curl POST wrapper
