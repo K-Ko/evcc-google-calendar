@@ -159,7 +159,7 @@ unset($_SESSION['messages']);
             <thead class="thead-light">
                 <tr>
                     <th class="text-center"><?= $i18n->DateTime ?></th>
-                    <th class="text-nowrap text-center d-none d-sm-table-cell w-1"><?= $i18n->Remaining ?></th>
+                    <th class="text-nowrap d-none d-sm-table-cell w-1"><?= $i18n->Remaining ?></th>
                     <th class="w-1"><?= $i18n->ChargeLevel ?></th>
                     <th><?= $i18n->Event ?></th>
                     <th class="d-none d-md-table-cell"><?= $i18n->Strategy ?></th>
@@ -183,7 +183,7 @@ unset($_SESSION['messages']);
                     );
 
                     printf(
-                        '<td class="text-nowrap text-right text-monospace text-nowrap d-none d-sm-table-cell">%s</td>',
+                        '<td class="text-nowrap text-monospace text-nowrap d-none d-sm-table-cell">%s</td>',
                         time2str($event['timestamp'] - $now, $i18n->TimeUnits)
                     );
 

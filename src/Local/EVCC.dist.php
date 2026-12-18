@@ -61,13 +61,13 @@ class EVCC extends \Core\EVCC
         // $m = +date('m');
         //
         // if ($m >= 11 || $m <= 2) {
-        //     // Raise by 5 %
+        //     // Raise by 5%
         //     $event['target'] += 5;
-        //     $event['comment'][] = 'Raised 5 %';
+        //     $event['comment'][] = 'Raised 5%';
         // }
 
         /**
-         *  Round charging target up to the next 5 %
+         *  Round charging target up to the next 5%
          */
 
         // $event['target'] = ceil($event['target'] / 5) * 5;
@@ -92,8 +92,10 @@ class EVCC extends \Core\EVCC
         // $m = +date('n');
 
         // if ($m >= 11 || $m <= 2) {
-        //     $event['timestamp'] -= 10 * 60;  // Seconds
-        //     $event['comment'][] = 'Shifted late charging by 15 min.';
+        //     $offset = -15 * 60;  // Seconds
+
+        //     $event['timestamp'] += $offset;
+        //     $event['comment'][]  = 'Late charging ' . time2str($offset, $this->i18n->TimeUnits);
         // }
     }
 }

@@ -2,7 +2,7 @@
 
 return [
     'DateTimeFormat'  => 'd.m.Y H:i',
-    'TimeUnits'       => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
+    'TimeUnits'       => ['ms', 's', 'm', 'h', 'T'],  // for time2str()
 
     'Refresh'         => 'Aktualisieren',
 

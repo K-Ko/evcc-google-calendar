@@ -292,6 +292,14 @@ class EVCC
     // PROTECTED
     // ----------------------------------------------------------------------
 
+    /** @var array */
+    protected $options = [];
+
+    /**
+     * @var \Core\I18n
+     */
+    protected $i18n;
+
     /**
      * Only called if the summary matches the defined prefix
      *
@@ -306,9 +314,6 @@ class EVCC
     // ----------------------------------------------------------------------
     // PRIVATE
     // ----------------------------------------------------------------------
-
-    /** @var array */
-    private $options = [];
 
     /**
      * Raw calendar ICS data
@@ -327,11 +332,6 @@ class EVCC
      * @var \CurlHandle
      */
     private $ch;
-
-    /**
-     * @var \Core\I18n
-     */
-    private $i18n;
 
     /**
      * curl POST wrapper

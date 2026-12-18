@@ -18,25 +18,35 @@ function str2bool(string $str): bool
  * @param  array  $units
  * @return string Time with unit "ms", "sec.", "min." or "h min."
  */
-function time2str(float $duration, array $units = ['ms', 'sec.', 'min.', 'h']): string
+function time2str(float $duration, array $units = ['ms', 'sec.', 'min.', 'h', 'd']): string
 {
+    $sign = $duration < 0 ? '-' : '';
+    $duration = abs($duration);
+
     switch (true) {
         case $duration < 1:
             // Milliseconds
-            return sprintf('%d %s', $duration * 1000, $units[0]);
+            return sprintf('%s%d%s', $sign, $duration * 1000, $units[0]);
 
         case $duration < 60:
             // Seconds, trim ".0"
-            return preg_replace('~\.0$~', '', sprintf('%.1f', $duration)) . ' ' . $units[1];
+            return preg_replace('~\.0$~', '', sprintf('%s%.1f', $sign, $duration)) . $units[1];
 
-        case $duration <= 3600:
+        case $duration < 3600:
             // Minutes, trim ".0"
-            return preg_replace('~\.0$~', '', sprintf('%.1f', $duration / 60)) . ' ' . $units[2];
+            return preg_replace('~\.0$~', '', sprintf('%s%.1f', $sign, $duration / 60)) . $units[2];
 
-        default:
+        case $duration < 86400:
             // Hours minutes
             $h = floor($duration / 3600);
             $m = round(($duration - $h * 3600) / 60);
-            return $m ? sprintf('%d %s %d %s', $h, $units[3], $m, $units[2]) : $h . ' ' . $units[3];
+            return $m ? sprintf('%s%d%s %d%s', $sign, $h, $units[3], $m, $units[2]) : $h . $units[3];
+
+        default:
+            // Days, hours, minutes
+            $d = floor($duration / 86400);
+            $h = floor(($duration - $d * 86400) / 3600);
+            $m = round(($duration - $d * 86400 - $h * 3600) / 60);
+            return sprintf('%s%d%s %d%s %d%s', $sign, $d, $units[4], $h, $units[3], $m, $units[2]);
     }
 }
