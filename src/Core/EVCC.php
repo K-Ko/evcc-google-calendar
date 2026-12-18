@@ -217,6 +217,9 @@ class EVCC
             }
         );
 
+        // Restore keys
+        $plans = array_values($plans);
+
         file_put_contents($this->eventsFile, json_encode($plans, JSON_PRETTY_PRINT));
 
         return $plans;

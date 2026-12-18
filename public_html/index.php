@@ -142,18 +142,24 @@ unset($_SESSION['messages']);
         </div>
 
         <?php
+        $delta = ($config['planning-start'] ?? 0) * 3600;
+        $next  = $events[0]['timestamp'];
 
-        if ($events[0]['timestamp'] > time() + ($config['planning-start'] ?? 0) * 3600) {
-            echo '<div class="alert alert-info">' . $i18n->IgnoreNextPlan . '</div>';
+        if ($next > time() + $delta) {
+            printf(
+                '<div class="alert alert-info">%s %s %s</div>',
+                $i18n->IgnoreNextPlan,
+                $i18n->until,
+                date($i18n->DateTimeFormat, $next - $delta)
+            );
         }
-
         ?>
 
         <table class="table border-bottom">
             <thead class="thead-light">
                 <tr>
                     <th class="text-center"><?= $i18n->DateTime ?></th>
-                    <th class="text-nowrap text-right d-none d-sm-table-cell w-1"><?= $i18n->Remaining ?></th>
+                    <th class="text-nowrap text-center d-none d-sm-table-cell w-1"><?= $i18n->Remaining ?></th>
                     <th class="w-1"><?= $i18n->ChargeLevel ?></th>
                     <th><?= $i18n->Event ?></th>
                     <th class="d-none d-md-table-cell"><?= $i18n->Strategy ?></th>
@@ -172,13 +178,13 @@ unset($_SESSION['messages']);
                     echo '<tr>';
 
                     printf(
-                        '<td class="text-sm-nowrap text-center text-monospace">%s</td>',
+                        '<td class="text-sm-nowrap text-center text-monospace text-nowrap">%s</td>',
                         date($i18n->DateTimeFormat, $event['timestamp'])
                     );
 
                     printf(
-                        '<td class="text-nowrap text-right text-monospace d-none d-sm-table-cell">%s h</td>',
-                        number_format(($event['timestamp'] - $now) / 3600, 1, ',', '.')
+                        '<td class="text-nowrap text-right text-monospace text-nowrap d-none d-sm-table-cell">%s</td>',
+                        time2str($event['timestamp'] - $now, $i18n->TimeUnits)
                     );
 
                     // Colored from lg, below just digits
@@ -202,13 +208,13 @@ unset($_SESSION['messages']);
                     printf(
                         '<td class="d-none d-md-table-cell">%s</td>',
                         sprintf(
-                            '%s: %s &bull; %s: %s',
+                            '%s: %s, %s: %s',
                             $i18n->continuously,
                             [$i18n->no, $i18n->yes][$event['strategy']['continuous']],
                             $i18n->late,
                             $event['strategy']['late']
                                 ? $i18n->all
-                                : time2str($event['strategy']['precondition'], $i18n->Units)
+                                : time2str($event['strategy']['precondition'], $i18n->TimeUnits)
                         )
                     );
 

@@ -2,7 +2,7 @@
 
 return [
     'DateTimeFormat'  => 'd.m.Y H:i',
-    'Units'           => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
+    'TimeUnits'       => ['ms', 'Sek.', 'Min.', 'h'],  // for time2str()
 
     'Refresh'         => 'Aktualisieren',
 
@@ -21,6 +21,7 @@ return [
     'NoPlansFound'    => 'Keine Lade-Termine gefunden',
     'DataAsAt'        => 'Datenstand',
     'IgnoreNextPlan'  => 'Der nächste Plan wird vorerst ignoriert',
+    'until'           => 'bis',
 
     'yes' => 'ja',
     'no'  => 'nein',
