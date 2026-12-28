@@ -48,9 +48,8 @@ if (!is_file(ROOT . '/language/' . $_SESSION['language'] . '.php')) {
     $_SESSION['language'] = 'en';
 }
 
-$i18n = new \Core\I18N(require ROOT . '/language/' . $_SESSION['language'] . '.php');
-
-$evcc->setI18N($i18n);
+// Set frontend language
+$evcc->setI18N($i18n = new \Core\I18N(require ROOT . '/language/' . $_SESSION['language'] . '.php'));
 
 // --------------------------------------------------------------------------
 
@@ -65,7 +64,7 @@ if (!is_file($evcc->getIcsFile()) || $_SERVER['REQUEST_METHOD'] == 'POST') {
         $_SESSION['messages'][] = $i18n->EmptyResponse;
     }
 
-    // Reload page to break POST
+    // GET page to break POST
     die(header('Location: /'));
 }
 
@@ -122,9 +121,13 @@ unset($_SESSION['messages']);
     <div class="container">
 
         <?php
-        if (!empty($messages)) {
-            echo '<div id="messages" class="alert alert-info messages">', implode('<br>', $messages), '</div>';
-        }
+
+        empty($messages) || printf(
+            '<div id="messages" class="alert alert-info messages">%s</div>',
+            implode(' &bull; ', $messages)
+        );
+
+        $evcc->optimizerActive() && printf('<div class="alert alert-success">%s</div>', $i18n->OptimizerActive);
         ?>
 
         <div class="row">
@@ -142,25 +145,28 @@ unset($_SESSION['messages']);
         </div>
 
         <?php
-        $delta = ($config['planning-start'] ?? 0) * 3600;
+        $start = ($config['planning-start'] ?? 0) * 3600;
         $next  = $events[0]['timestamp'];
 
-        if ($next > time() + $delta) {
+        if ($start && $next > time() + $start) {
             printf(
                 '<div class="alert alert-info">%s %s %s</div>',
                 $i18n->IgnoreNextPlan,
                 $i18n->until,
-                date($i18n->DateTimeFormat, $next - $delta)
+                date($i18n->DateTimeFormat, $next - $start)
             );
         }
         ?>
 
-        <table class="table border-bottom">
+        <table class="table">
             <thead class="thead-light">
                 <tr>
                     <th class="text-center"><?= $i18n->DateTime ?></th>
                     <th class="text-nowrap d-none d-sm-table-cell w-1"><?= $i18n->Remaining ?></th>
-                    <th class="w-1"><?= $i18n->ChargeLevel ?></th>
+                    <th class="w-1">
+                        <div class="d-none d-lg-inline"><?= $i18n->ChargeLevel ?></div>
+                        <div class="text-right d-lg-none"><?= $i18n->ChargeLevel ?></div>
+                    </th>
                     <th><?= $i18n->Event ?></th>
                     <th class="d-none d-md-table-cell"><?= $i18n->Strategy ?></th>
                     <th class="d-none d-md-table-cell"><?= $i18n->Comment ?></th>
@@ -170,7 +176,7 @@ unset($_SESSION['messages']);
             <tbody>
                 <?php
 
-                foreach ($events as $event) {
+                foreach ($events as $id => $event) {
 
                     // Exclude expired events
                     if ($event['timestamp'] < $now) continue;
@@ -188,16 +194,35 @@ unset($_SESSION['messages']);
                     );
 
                     // Colored from lg, below just digits
-                    printf(
-                        '<td class="text-monospace text-right">
-                            <div class="bg-success text-white text-center float-left rounded d-none d-lg-inline" style="width:%2$dpx">
-                                %1$d %%
-                            </div>
-                            <span class="d-lg-none">%1$d %%</span>
-                        </td>',
-                        $event['target'],
-                        round($event['target'] * 1.5)
-                    );
+                    $factor = 1.75;
+
+                    if ($id === 0) {
+                        $soc  = $evcc->vehicleSOC();
+                        $miss = $event['target'] - $soc;
+
+                        printf(
+                            '<td class="text-monospace text-right">
+                                 <div class="bg-success float-left rounded-left d-none d-lg-inline" style="width:%3$dpx" data-toggle="tooltip" title="SOC %1$d %%">&NoBreak;</div>
+                                 <div class="bg-warning float-left rounded-right d-none d-lg-inline" style="width:%4$dpx" data-toggle="tooltip" title="%2$d %%">&NoBreak;</div>
+                                <span class="text-nowrap d-lg-none">%1$d %% + %2$d %%</span>
+                            </td>',
+                            $soc,
+                            $miss,
+                            max(round($soc * $factor), 5),  // At least 5px
+                            round($miss * $factor)
+                        );
+                    } else {
+                        printf(
+                            '<td class="text-monospace text-right">
+                                 <div class="bg-warning text-center text-nowrap float-left rounded d-none d-lg-inline" style="width:%2$dpx">
+                                     %1$d %%
+                                 </div>
+                                 <span class="text-nowrap d-lg-none">%1$d %%</span>
+                             </td>',
+                            $event['target'],
+                            round($event['target'] * $factor)
+                        );
+                    }
 
                     printf(
                         '<td><span data-toggle="tooltip" data-html="true" title="%s">%s</span></td>',
@@ -212,9 +237,9 @@ unset($_SESSION['messages']);
                             $i18n->continuously,
                             [$i18n->no, $i18n->yes][$event['strategy']['continuous']],
                             $i18n->late,
-                            $event['strategy']['late']
-                                ? $i18n->all
-                                : time2str($event['strategy']['precondition'], $i18n->TimeUnits)
+                            $event['strategy']['precondition'] > 0
+                                ? time2str($event['strategy']['precondition'], $i18n->TimeUnits)
+                                : $i18n->no
                         )
                     );
 
@@ -242,6 +267,8 @@ unset($_SESSION['messages']);
             </tbody>
         </table>
 
+        <hr>
+
         <?php
         $footer = $versionLocal;
 
@@ -262,7 +289,6 @@ unset($_SESSION['messages']);
                 <a href="https://github.com/K-Ko/evcc-google-calendar" target="github">Github &nearr;</a>
             </div>
         </div>
-
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>

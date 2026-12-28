@@ -1,7 +1,7 @@
 <?php
 
 return  [
-    'debug' => true,
+    // 'debug' => true,
 
     'calendar' => [
         'url' => '...',  // REQUIRED, string
@@ -43,20 +43,15 @@ return  [
         'capacity'    => 28.9,  // kWh, float
         'consumption' => 16.6,  // kWh / 100 km, float
         // If an event is configured with a range in km, this SOC should be left after the km driven
-        'min-soc' => 20  // percent, int
+        'min-soc'     => 20  // percent, int
     ],
 
     'precondition' => [
         // FALSE is recommended for dynamic traiffs, but it doesn’t matter with fixed-price tariffs either
-        'continuous' => false,  // bool
-
-        // Switch from charging "late all" to charging "late" if next plan is less "switch" hours from now
-        // (run all day with "late all" e.g. for PV charging and switch below 12 h to "late 15 min.")
-        // Charge late all > 12 h for max. PV usage
-        'switch' => 12,  // Hours, float
+        // 'continuous' => false,  // bool; default false
 
         // Late charging: 15 mins
-        'late' => 0.25,  // Hours, float
+        // 'late' => 0.25,         // hours, float; default 0
     ],
 
 ];

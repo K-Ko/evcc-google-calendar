@@ -33,10 +33,14 @@ class EVCC
     {
         $this->options = $options;
 
+        // Default
+        $this->setI18N(new I18N(require ROOT . '/language/en.php'));
+
         $this->icsFile    = $options['cache-dir'] . '/evcc.ics';
         $this->eventsFile = $options['cache-dir'] . '/events.json';
 
         $this->ch = curl_init();
+
         curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 1);
     }
 
@@ -48,6 +52,27 @@ class EVCC
     final public function setI18N(I18N $i18n)
     {
         $this->i18n = $i18n;
+    }
+
+    final public function optimizerActive(): bool
+    {
+        [$code, $active] = $this->curlGET('state?jq=.optimizer');
+        return $code == 200 && str2bool($active);
+    }
+
+    final public function vehicleSOC(): int
+    {
+        [$code, $loadpoints] = $this->curlGET('state?jq=.loadpoints');
+
+        if ($code == 200) {
+            foreach (json_decode($loadpoints, true) as $loadpoint) {
+                if ($loadpoint['vehicleName'] == $this->options['vehicle']['db']) {
+                    return $loadpoint['vehicleSoc'];
+                }
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -68,6 +93,9 @@ class EVCC
         file_put_contents($this->icsFile, curl_exec($ch));
 
         return is_file($this->icsFile) && filesize($this->icsFile) > 0;
+
+        // [$code, $state] = $evcc->curlGET('state?jq=.optimizer');
+        // print_r($state);
     }
 
     /**
@@ -87,6 +115,11 @@ class EVCC
 
         $now    = time();
         $plans = [];
+
+        $strategy = array_replace(
+            ['continuous' => false, 'late' => 0],
+            $this->options['precondition'] ?? []
+        );
 
         // Custom analyser defined?
         $custom = method_exists($this, self::CUSTOM_ANALYSE);
@@ -110,10 +143,8 @@ class EVCC
                 'start'       => date('r', $ts),
                 'target'      => 0,
                 'strategy'    => [
-                    // Defaults to late all
-                    'late'         => true,
-                    'continuous'   => false,
-                    'precondition' => 604800
+                    'continuous'   => $strategy['continuous'],
+                    'precondition' => $strategy['late'] * 3600  // Seconds
                 ],
                 'summary'     => $ICalEvent->summary,
                 'description' => $ICalEvent->description,
@@ -162,39 +193,21 @@ class EVCC
                     $plan['summary'] = $summary;
                 }
 
-                // Max. 100 %
-                $plan['target'] = min($plan['target'], 100);
-
+                // Check if description contains a rule
                 if (preg_match(
                     '~^' . $this->options['calendar']['summary-start'] . '(.*)$~m',
                     $plan['description'],
                     $matches
                 )) {
+                    // Clean up
                     $description = trim(preg_replace('~[^a-z0-9. ]+~i', '', $matches[1]));
                     $description = preg_split('~ +~', $description);
 
-                    $precondition = floatval($description[1]) * 3600;
-
-                    $plan['strategy'] = [
-                        'late'         => $precondition == 604800,
-                        'continuous'   => str2bool($description[0]),
-                        'precondition' => $precondition
-                    ];
-
                     $plan['description'] = trim(str_replace($matches[0], '', $plan['description']));
-                } else {
-                    // hours > sec.
-                    $switch = $this->options['precondition']['switch'] * 3600;
 
-                    // Late all = 7 days
-                    $precondition =
-                        $plan['timestamp'] - time() > $switch ? 604800 : $this->options['precondition']['late'] * 3600;
-
-                    // Mit möglichen Unterbrechungen bei dynamischem Tarif
                     $plan['strategy'] = [
-                        'late'         => $precondition == 604800,
-                        'continuous'   => $this->options['precondition']['continuous'],
-                        'precondition' => $precondition
+                        'continuous'   => str2bool($description[0]),
+                        'precondition' => floatval($description[1]) * 3600
                     ];
                 }
             }
@@ -246,8 +259,9 @@ class EVCC
         }
 
         $vehicle = $this->options['vehicle']['db'];
+        $start   = ($this->options['planning-start'] ?? 0) * 3600;
 
-        if ($plan['timestamp'] > time() + ($this->options['planning-start'] ?? 0) * 3600) {
+        if ($start && $plan['timestamp'] > time() + $start) {
             // Next plan found but more than allowed in the future
             return [$this->i18n->IgnoreNextPlan];
         }
@@ -286,6 +300,20 @@ class EVCC
     public function getIcsFile(): string
     {
         return $this->icsFile;
+    }
+
+    /**
+     * curl GET wrapper
+     *
+     * @param  string $path
+     * @param  string $data
+     * @return array  Messages
+     */
+    public function curlGET(string $path, string $data = ''): array
+    {
+        $response = $this->curl('GET', $path, $data);
+
+        return array_pop($response);
     }
 
     // ----------------------------------------------------------------------
@@ -374,21 +402,21 @@ class EVCC
             $path
         );
 
-        $result = [sprintf('%-15s: %s', $request, $url)];
+        $result = [sprintf('%s: %s', $request, $url)];
 
         // Set POST|DELETE via custom request
         curl_setopt($this->ch, CURLOPT_CUSTOMREQUEST, $request);
         curl_setopt($this->ch, CURLOPT_URL, $url);
 
         if ($data != '') {
-            $result[] = sprintf('%-15s: %s', $request, $data);
+            $result[] = sprintf('%s: %s', $request, $data);
             curl_setopt($this->ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
             curl_setopt($this->ch, CURLOPT_POSTFIELDS, $data);
         }
 
         $response = trim(curl_exec($this->ch));
 
-        $result[] = 'Response [' . curl_getinfo($this->ch, CURLINFO_HTTP_CODE) . '] ' . $response;
+        $result[] = [curl_getinfo($this->ch, CURLINFO_HTTP_CODE), $response];
 
         return $result;
     }

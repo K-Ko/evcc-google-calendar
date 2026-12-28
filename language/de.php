@@ -16,8 +16,9 @@ return [
     'Event'           => 'Termin',
     'Comment'         => 'Kommentar',
 
-    'PlansRefreshed'  => 'Termine wurden aktualisiert.',
-    'EmptyResponse'   => 'Leere Antwort von Google.',
+    'OptimizerActive' => 'Der Optimizer ist aktiviert.',
+    'PlansRefreshed'  => 'Termine wurden aktualisiert',
+    'EmptyResponse'   => 'Leere Antwort von Google',
     'NoPlansFound'    => 'Keine Lade-Termine gefunden',
     'DataAsAt'        => 'Datenstand',
     'IgnoreNextPlan'  => 'Der nächste Plan wird vorerst ignoriert',

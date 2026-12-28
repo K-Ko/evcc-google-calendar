@@ -9,22 +9,6 @@ namespace Local;
  */
 class EVCC extends \Core\EVCC
 {
-    /*
-        $event = [
-            'timestamp' => 1798650900,
-            'start'     => 'Wed, 30 Dec 2026 18:15:00 +0100',
-            'target'    => 100,
-            'strategy'  => [
-                "late"         => true,            // Flag if strategy is "late all"
-                'continuous'   => false,
-                'precondition' => 604800,
-            ],
-            'summary'     => 'Event summary ...',  // WITHOUT leading token
-            'description' => '',
-            'comment'     => [],                   // For your use, shown in frontend
-        ]
-    */
-
     /**
      * Build event data from calendar entry with your custom logic.
      *
@@ -37,12 +21,13 @@ class EVCC extends \Core\EVCC
      */
     // protected function analyseCustom(array $event)
     // {
-    //     if ('event matches criteria') {
+    //     if ('event matches your criteria') {
     //         // Modify $event ...
     //
     //         return $event;
     //     }
     // }
+
     /**
      * Only called if the summary matches the defined prefix
      *
@@ -52,7 +37,23 @@ class EVCC extends \Core\EVCC
      */
     protected function checkEvent(array &$event, string $summary, string $description): void
     {
-        // ------------------------------------------------------------------
+        /*
+            Manipulate the $event as you like, you MUST NOT REMOVE keys, only change values!
+
+            $event = [
+                'timestamp' => 1798650900,
+                'start'     => 'Wed, 30 Dec 2026 18:15:00 +0100',
+                'target'    => 100,
+                'strategy'  => [
+                    'continuous'   => false,
+                    'precondition' => 0
+                ],
+                'summary'     => 'Event summary ...',  // WITHOUT leading token
+                'description' => '',
+                'comment'     => [],                   // For your use, shown in frontend
+            ]
+
+         */
 
         /**
          * Raise charging target during winter by 5 %
@@ -67,35 +68,35 @@ class EVCC extends \Core\EVCC
         // }
 
         /**
-         *  Round charging target up to the next 5%
-         */
-
-        // $event['target'] = ceil($event['target'] / 5) * 5;
-
-        /**
-         * Extend precondition time during winter by 15 min.
-         */
-
-        // if (!$event['strategy']['late'] && $event['strategy']['precondition'] > 0) {
-        //     $m = +date('n');
-
-        //     if ($m >= 11 || $m <= 2) {
-        //         $event['strategy']['precondition'] += 15 * 60;  // Seconds
-        //         $event['comment'][] = 'Extended late charging';
-        //     }
-        // }
-
-        /**
-         * End charging during winter 10 min. earlier
+         * Extend precondition time during winter
          */
 
         // $m = +date('n');
 
         // if ($m >= 11 || $m <= 2) {
-        //     $offset = -15 * 60;  // Seconds
+        //     $offset = 15 * 60;  // Seconds, here 15 min.
+
+        //     $event['strategy']['precondition'] += $offset;
+        //     $event['comment'][] = 'Extended late charging ' . time2str($offset, $this->i18n->TimeUnits);
+        // }
+
+        /**
+         * End charging during winter earlier to be sure
+         */
+
+        // $m = +date('n');
+
+        // if ($m >= 11 || $m <= 2) {
+        //     $offset = -15 * 60;  // Seconds, here 15 min.
 
         //     $event['timestamp'] += $offset;
-        //     $event['comment'][]  = 'Late charging ' . time2str($offset, $this->i18n->TimeUnits);
+        //     $event['comment'][]  = 'Target time ' . time2str($offset, $this->i18n->TimeUnits);
         // }
+
+        /**
+         *  Round charging target up to the next 5%
+         */
+
+        // $event['target'] = ceil($event['target'] / 5) * 5;
     }
 }
